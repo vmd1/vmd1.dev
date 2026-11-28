@@ -353,7 +353,7 @@ Building this system has been an incredible learning experience. From understand
 
 The result? A fully automated competition production system that handles lighting, video, and audio synchronization in real-time. When a match starts, the lights change, the camera switches, and the music plays - all automatically. It's like having a full production crew, but it's just code.
 
-For anyone interested, the full project is available on [GitHub](https://github.com/vmd1/vex-tm-tools). Feel free to check it out, adapt it for your own events, or just see how everything fits together.
+For anyone interested, the full project is available on [GitHub](https://github.com/aroboticsteam/tmtools). Feel free to check it out, adapt it for your own events, or just see how everything fits together.
 
 ---
 
