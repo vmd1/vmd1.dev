@@ -42,10 +42,10 @@ OSC and the ATEM are still there, but the integration list grew a lot:
 
 - **WLED**, for the cheap ESP32-based LED controllers we used for field-perimeter lighting.
 - **OSC, generalised**: rather than being hardcoded to the ZerOS console, it's now a proper controller abstraction any OSC-speaking device can plug into, including driving virtual sliders on the lighting desk from Art-Net.
-- **PTZ cameras over VISCA/IP**, so the camera automation isn't limited to switching ATEM inputs; it can also pan/tilt/zoom a camera to track a field automatically. (Fun fact: `uvloop` doesn't implement `sock_sendto`, so the VISCA sender has to fall back to a plain blocking `sendto` in a thread. Found that one the hard way.)
+- **PTZ cameras over VISCA/IP**, so the camera automation isn't limited to switching ATEM inputs; it can also pan/tilt/zoom a camera to track a field automatically. 
 - **OBS**, as an alternative to a hardware switcher, with the same automation triggers.
 
-The lighting side also spun off into its own small project: an Art-Net proxy that lets a few people independently "point" moving-head fixtures at positions on a map of the field, which was more fun to build than it had any right to be, but that's really a post of its own.
+The lighting side also spun off into its own small project: an Art-Net proxy that lets a few people independently "point" moving-head fixtures at positions on a map of the field, but that's really a post of its own.
 
 ## Automations are config, not code
 
@@ -64,7 +64,7 @@ The old `actions.json` mapping is gone, replaced by a proper automation engine t
       command: play
 ```
 
-Automations are editable entirely from the admin UI, with no SSH and no hand-edited YAML on the server. That's actually a hard rule in the project now: operators manage everything through the UI, full stop, with one break-glass local-admin login as the only exception. It also means automations can be exported and version-controlled as plain YAML, so a config that works well for one event can be diffed and reused for the next.
+Automations are editable entirely from the admin UI, with no SSH and no hand-edited YAML or JSON on the server. That's actually a hard rule in the project now: operators manage everything through the UI. It also means automations can be exported and version-controlled as plain YAML, so a config that works well for one event can be diffed and reused for the next.
 
 ## Comms, notifications, and the teleprompter
 
@@ -73,36 +73,30 @@ A whole module appeared that didn't exist last year: **comms**. Emcee stations g
 Alongside that:
 
 - **Notifications**, including real Web Push, so a team can get a phone alert that their match is coming up without anyone needing to install an app.
-- **Rooms**, public pages where a team punches in their room number and gets a live stream embed and a pop-up before their match. This existed in a basic form last year, but it's now backed by the same event bus as everything else instead of a polling thread.
 - **Button pages**, a Stream-Deck-style grid of action buttons with a visual builder, drag-and-drop ordering, icons and confirmation prompts, handy for the things you don't want fully automated but still want to be one tap away.
-- **Per-team checklist and pit admin**, so inspection status, the 360° bot video and the team video can be tracked and chased without a clipboard, plus lost-and-found alerts that go straight to a team's room page.
 
 ## Overlays, recordings, and a capture agent
 
-OBS overlays got a proper rework: VRC, IQ, and single-team layouts, with an operator UI for spotlighting a team and an opt-in for showing a robot's name on stream. The team-video and 360° clips got replaced by **chroma-keyed bot and team photos**, composited live rather than played back as a separate video, which turned out to look a lot cleaner on stream.
+OBS overlays got a proper rework: VRC, IQ, and single-team layouts, with an operator UI for spotlighting a team and an opt-in for showing a robot's name on stream. There was also the introduction of **chroma-keyed bot and team photos**, showed on the OBS overlays to allow the audience to learn a bit more about the teams.
 
-Recording matches automatically used to mean someone remembering to hit record. Now there's a **capture agent**, a small service that can start a recording from a field ID (using whatever match was last assigned to that field), upload the finished file to S3-compatible storage, and delete the local copy once the upload is confirmed. For anyone running this off a Mac rather than a dedicated box, it's packaged as **TMTools Capture.app**, a menu-bar tray app (py2app + rumps) that stores its API key in the Keychain and needs nothing more exotic than Homebrew ffmpeg. There's also a lightweight clip recorder built into the browser for anyone who just wants to grab a short highlight without touching the capture agent at all.
+Recording matches automatically used to mean someone remembering to hit record. Now there's a **capture agent**, a small service that can start a recording from a field ID (using whatever match was last assigned to that field), upload the finished file to S3-compatible storage, and delete the local copy once the upload is confirmed. It's packaged as **TMTools Capture.app**, a menu-bar tray app, backed by ffmpeg. 
 
 Those recordings then show up automatically on each team's profile and on the public site, alongside direct links from the match schedule.
 
 ## Team profiles, and a predictor that keeps its opinions private
 
-Team pages now pull from both Tournament Manager and the public VEX Events API, scraping season stats to build a profile per team. There's also a predictor, an OPR-based regression, that flags teams as `high_potential`. Deliberately, the actual predicted score is never exposed anywhere, API included; only the boolean. It's meant to help spot a team worth watching, not to hand out a number that gets treated as gospel (or that someone screenshots and starts an argument about).
+Team pages now pull from both Tournament Manager and the public VEX Events API, scraping season stats to build a profile per team. There's also a predictor, an OPR-based regression, that flags teams as `high_potential`. 
 
 ## A public site people might actually bookmark
 
-The team-facing site got rebuilt from a single static page into something with real navigation: rotating leaderboards, a finals ranking against previous competitions, match recordings linked from match numbers, team logos and links, and a mobile layout that doesn't require pinch-zooming. It's also properly on-brand now, with a configurable palette, typography and dark mode, rather than whatever Bootstrap defaults happened to be lying around.
+A brand new team-facing site was introduced, with rotating leaderboards, a finals ranking against previous competitions, match recordings linked from match numbers, team logos and links. It's also completely customisable now, with a configurable palette, typography and dark mode.
 
 ## The admin app got the same treatment
 
-The admin interface moved off server-rendered Flask pages entirely and into a React + Vite SPA, including the public-facing pages (the team site, rooms, overlays, the teleprompter) as routes in the same app rather than separate hand-written HTML. That sounds like a simplification and mostly is: the backend now just serves the API and a built SPA bundle, so there's one set of pages and one deploy, instead of a pile of Jinja templates drifting out of sync with everything else. The UI itself went through a redesign too, with a flatter, neutral look, a navbar grouped into labelled menus instead of a wall of links, and genuinely usable on a phone or iPad rather than "technically renders."
-
-## Going properly open source
-
-The project also picked up a proper licence, PolyForm Noncommercial with additional terms, and a README that actually matches what's in the repo, with Compose examples that are tested rather than aspirational. If you want to poke around without standing up Postgres, Redis and three integrations, there's now a **[new demo](https://tmtools-demo.vmd1.dev/)**, built by GitHub Pages and running the exact same SPA against a fake in-browser API: an in-memory database, a per-field match simulator, and fake versions of every integration, all client-side. Nothing you do there is saved, and reloading resets it, but it's a genuinely good way to see how the automation, comms and overlays fit together without touching a real event.
+The admin interface moved off server-rendered Flask pages entirely and into a React + Vite SPA, including the public-facing pages (the team site, rooms, overlays, the teleprompter) as routes in the same app. This is mostly a division of responsibilities: the backend now just serves the API and a built SPA bundle, so there's one set of pages. The core UI itself went through a redesign too, with a flatter, neutral look, while being genuinely usable on a phone or iPad.
 
 ## Final thoughts
 
-Last year's post ended with "it's like having a full production crew, but it's just code." A year on, that's still true, except now the crew has a proper roster: a backend that survives a pod restarting mid-match, lighting and camera integrations that don't care which device sent them, a predictor that knows when to shut up, and a public site people actually want to look at. None of it happened in one sitting. It's close to a year of small fixes and bigger rewrites, most of them triggered by something that went slightly wrong the last time we ran it live.
+Last year's post ended with "it's like having a full production crew, but it's just code." A year on, that's still true, except now the crew has professional training. This was the result of a year of small fixes and bigger rewrites, most of them triggered by something that went slightly wrong the last time we ran it live.
 
-The project also moved repos this year, from `vmd1/vex-tm-tools` to [github.com/aroboticsteam/tmtools](https://github.com/aroboticsteam/tmtools), and the **[new demo](https://tmtools-demo.vmd1.dev/)** is the fastest way to see it without installing anything.
+The project also moved repos this year, to [github.com/aroboticsteam/tmtools](https://github.com/aroboticsteam/tmtools), and the **[new demo](https://tmtools-demo.vmd1.dev/)** is the fastest way to see it without installing anything.
