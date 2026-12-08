@@ -39,7 +39,7 @@ export const giscus = {
 } as const;
 
 /** Content sections shown in the posts grid, archive, home timeline and RSS. */
-export const listedSections = ['docs', 'foundation', 'guides', 'posts', 'updates', 'k3s'] as const;
+export const listedSections = ['disclosure', 'docs', 'foundation', 'guides', 'posts', 'updates', 'k3s'] as const;
 
 /** Sections that are rendered but never listed, indexed or put in the sitemap. */
 export const unlistedSections = ['white-hat'] as const;
