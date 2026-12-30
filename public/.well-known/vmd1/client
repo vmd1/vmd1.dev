@@ -1,7 +1,7 @@
 {
   "accent": "#2561FB",
   "assist_api": "",
-  "push_gateway": "",
+  "push_gateway": "https://ntfy.vmd1.dev",
   "bridges": [
     {
       "id": "whatsapp",
